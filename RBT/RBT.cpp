@@ -40,6 +40,7 @@
 #include <chrono>
 #include <vector>
 #include <random>
+#include <fstream>
 
 enum Color { RED, BLACK };
 
@@ -344,39 +345,46 @@ public:
    ============================================================ */
 
 int main() {
-    const int N = 10'000'000;
+    std::vector<std::string> words;
+    
+    std::ifstream file("bigtext.txt");
 
-    std::vector<int> values;
-    values.reserve(N);
+    if (!file) {
+        std::cerr << "Error: cannot open bigfile.txt\n";
+        return 1;
+    }
 
-    std::mt19937 rng(12345);
-    std::uniform_int_distribution<int> dist(1, 1'000'000);
+    std::string word;
 
-    for (int i = 0; i < N; i++)
-        values.push_back(dist(rng));
+    // ---- LOAD WORDS FROM FILE ----
+    while (file >> word) {
+        words.push_back(word);
+    }
 
-    RBTree<int> rbt;
+    std::cout << "Loaded " << words.size() << " words.\n";
 
-    // INSERTION TIME
+    RBTree<std::string> rbt;
+    int index = words.size() - 1;
+
+    // INSERT
     auto t1 = std::chrono::high_resolution_clock::now();
-    for (int i = 0; i < N; i++)
-        rbt.insert(values[i]);
+    for (const auto& w : words)
+        rbt.insert(w);
     auto t2 = std::chrono::high_resolution_clock::now();
 
-    // SEARCH TIME
     auto s1 = std::chrono::high_resolution_clock::now();
-    for (int i = 0; i < 100'000; i++)
-        rbt.search(values[i]);
+    for (size_t i = 0; i < std::min<size_t>(100000, words.size()); i++)
+        rbt.search(words[i]);
     auto s2 = std::chrono::high_resolution_clock::now();
 
-    // DELETION TIME
+    // DELETE
     auto d1 = std::chrono::high_resolution_clock::now();
-    for (int i = 0; i < 200'000; i++)
-        rbt.remove(values[i]);
+    for (size_t i = 0; i < std::min<size_t>(200000, words.size()); i++)
+        rbt.remove(words[i]);
     auto d2 = std::chrono::high_resolution_clock::now();
 
     // RESULTS
-    std::cout << "=== RED-BLACK TREE PERFORMANCE ===\n";
+    std::cout << "\n=== RED-BLACK TREE PERFORMANCE ===\n";
     std::cout << "Insert time: "
         << std::chrono::duration_cast<std::chrono::milliseconds>(t2 - t1).count()
         << " ms\n";
@@ -390,4 +398,6 @@ int main() {
         << " ms\n";
 
     return 0;
+    
+    
 }
